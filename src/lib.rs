@@ -5,45 +5,14 @@
 
 #![warn(missing_docs)]
 
-use macroquad::prelude::*;
+use frogquad::{
+    Camera2D, Color, FrogCx,
+    glam::{Vec2, vec2},
+    texture::{DrawTextureParams, FilterMode, RenderTarget},
+};
 
 /// Acts as a regular screen with the specified dimensions when drawing to it,
 /// but has functionality to be easily rescaled and centered.
-///
-/// Example usage:
-///
-/// ```
-/// use macroquad::prelude::*;
-/// use mq_render_area_2d::RenderArea2D;
-///
-/// #[macroquad::main("renderarea2dtest")]
-/// async fn main() {
-///     let mut ra = RenderArea2D::new(400, 300);
-///     ra.center_camera(0., 0.);
-///     loop {
-///
-///         if is_key_down(KeyCode::Left) {
-///             ra.move_camera(-2., 0.);
-///         }
-///         if is_key_down(KeyCode::Up) {
-///             ra.move_camera(0., -2.);
-///         }
-///         if is_key_down(KeyCode::Right) {
-///             ra.move_camera(2., 0.);
-///         }
-///         if is_key_down(KeyCode::Down) {
-///             ra.move_camera(0., 2.);
-///         }
-///
-///         ra.set();
-///         clear_background(BLACK);
-///         draw_circle(0.0, 0.0, 100.0, YELLOW);
-///         set_default_camera();
-///         ra.draw();
-///         next_frame().await;
-///     }
-/// }
-/// ```
 pub struct RenderArea2D {
     render_target: RenderTarget,
     width: u16,
@@ -58,8 +27,8 @@ fn target(width: u16, height: u16) -> Vec2 {
 
 impl RenderArea2D {
     /// Create a new render area with the specified virtual resolution.
-    pub fn new(width: u16, height: u16) -> Self {
-        let rt = render_target(width.into(), height.into());
+    pub fn new(width: u16, height: u16, fc: &mut FrogCx) -> Self {
+        let rt = fc.render_target(width.into(), height.into());
         let cam = Camera2D {
             render_target: Some(rt.clone()),
             zoom: vec2(2. / f32::from(width), 2. / f32::from(height)),
@@ -73,28 +42,28 @@ impl RenderArea2D {
             scale: 0,
             camera: cam,
         };
-        s.render_target.texture.set_filter(FilterMode::Nearest);
-        s.set_scale_auto();
+        s.render_target.texture.set_filter(fc, FilterMode::Nearest);
+        s.set_scale_auto(fc);
         s
     }
     /// Sets this render area for drawing.
     ///
     /// Call this before drawing into the render area.
-    pub fn set(&self) {
-        set_camera(&self.camera);
+    pub fn set(&self, fc: &mut FrogCx) {
+        fc.set_camera(&self.camera);
     }
     /// Set the scale to an integer amount. 2 is 2x zoom for example.
     pub fn set_scale(&mut self, amount: u8) {
         self.scale = amount;
     }
     /// Set the scale automatically to fit the window size.
-    pub fn set_scale_auto(&mut self) {
-        self.scale = self.auto_scale();
+    pub fn set_scale_auto(&mut self, fc: &FrogCx) {
+        self.scale = self.auto_scale(fc);
     }
     /// Get the biggest scale that still fits on the screen
-    pub fn auto_scale(&self) -> u8 {
-        let hor_ratio = screen_width() / f32::from(self.width);
-        let ver_ratio = screen_height() / f32::from(self.height);
+    pub fn auto_scale(&self, fc: &FrogCx) -> u8 {
+        let hor_ratio = fc.screen_width() / f32::from(self.width);
+        let ver_ratio = fc.screen_height() / f32::from(self.height);
         (if hor_ratio < ver_ratio {
             hor_ratio
         } else {
@@ -108,7 +77,7 @@ impl RenderArea2D {
     /// Draw this render area to the window.
     ///
     /// You need to first set the default camera with macroquad's `set_default_camera()`.
-    pub fn draw(&self) {
+    pub fn draw(&self, fc: &mut FrogCx) {
         let params = DrawTextureParams {
             dest_size: Some(vec2(
                 f32::from(self.width) * f32::from(self.scale),
@@ -116,28 +85,34 @@ impl RenderArea2D {
             )),
             ..Default::default()
         };
-        let (x_off, y_off) = self.screen_offset();
-        draw_texture_ex(&self.render_target.texture, x_off, y_off, WHITE, params);
+        let (x_off, y_off) = self.screen_offset(fc);
+        fc.draw_texture_ex(
+            &self.render_target.texture,
+            x_off,
+            y_off,
+            Color::WHITE,
+            params,
+        );
     }
     /// Gives mouse position translated to the render area coordinates
-    pub fn mouse_position(&self) -> (f32, f32) {
-        let (mx, my) = mouse_position();
-        let (x_off, y_off) = self.screen_offset();
+    pub fn mouse_position(&self, fc: &FrogCx) -> (f32, f32) {
+        let (mx, my) = fc.mouse_position();
+        let (x_off, y_off) = self.screen_offset(fc);
         (
             ((mx - x_off) / f32::from(self.scale)).floor(),
             ((my - y_off) / f32::from(self.scale)).floor(),
         )
     }
     /// Gives mouse position translated to the render area coordinates, including camera offset
-    pub fn mouse_position_cam(&self) -> (f32, f32) {
-        let (mx, my) = self.mouse_position();
+    pub fn mouse_position_cam(&self, fc: &FrogCx) -> (f32, f32) {
+        let (mx, my) = self.mouse_position(fc);
         let offs = self.camera.target - target(self.width, self.height);
         (mx + offs.x, my + offs.y)
     }
-    fn screen_offset(&self) -> (f32, f32) {
+    fn screen_offset(&self, fc: &FrogCx) -> (f32, f32) {
         (
-            (screen_width() - f32::from(self.width) * f32::from(self.scale)) / 2.0,
-            (screen_height() - f32::from(self.height) * f32::from(self.scale)) / 2.0,
+            (fc.screen_width() - f32::from(self.width) * f32::from(self.scale)) / 2.0,
+            (fc.screen_height() - f32::from(self.height) * f32::from(self.scale)) / 2.0,
         )
     }
     /// Move the camera (x, y) by the specified amounts

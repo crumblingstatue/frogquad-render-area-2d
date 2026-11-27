@@ -1,9 +1,9 @@
 [package]
-name = "mq_render_area_2d"
-version = "0.1.0"
-edition = "2021"
+name = "frogquad-render-area-2d"
+version = "0.2.0"
+edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-macroquad = "0.4.4"
+frogquad = "0.6.0"
