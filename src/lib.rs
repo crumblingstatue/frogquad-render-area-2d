@@ -109,7 +109,8 @@ impl RenderArea2D {
         let offs = self.camera.target - target(self.width, self.height);
         (mx + offs.x, my + offs.y)
     }
-    fn screen_offset(&self, fc: &FrogCx) -> (f32, f32) {
+    /// Returns the offset of this render area on the screen
+    pub fn screen_offset(&self, fc: &FrogCx) -> (f32, f32) {
         (
             (fc.screen_width() - f32::from(self.width) * f32::from(self.scale)) / 2.0,
             (fc.screen_height() - f32::from(self.height) * f32::from(self.scale)) / 2.0,
