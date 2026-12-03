@@ -6,5 +6,5 @@ edition = "2024"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-frogquad.version = "0.6.0"
+frogquad.version = "0.7.0"
 frogquad.default-features = false
